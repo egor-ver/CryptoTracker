@@ -47,7 +47,8 @@ class MainActivity : ComponentActivity() {
                                 navController.navigate("detail/${coin.id}")
                             },
                             onToggleFavorite = {coin -> viewModel.editFavorite(coin.id)},
-                            onRetry = viewModel::retry,
+                            onRetry = viewModel::refresh,
+                            onRefresh = viewModel::refresh,
                             onFavoritesClick = {navController.navigate("favorites")}
                         )
                     }
@@ -80,7 +81,7 @@ class MainActivity : ComponentActivity() {
                             onBackClick = {navController.popBackStack()},
                             onCoinClick = {coin -> navController.navigate("detail/${coin.id}")},
                             onToggleFavorite = {coin -> viewModel.editFavorite(coin.id)},
-                            onRetry = viewModel::retry
+                            onRetry = viewModel::refresh
                         )
                     }
                 }

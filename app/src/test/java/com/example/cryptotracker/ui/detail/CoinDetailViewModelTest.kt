@@ -8,6 +8,7 @@ import com.example.cryptotracker.testutil.FakeRepository
 import com.example.cryptotracker.testutil.MainDispatcherRule
 import com.example.cryptotracker.ui.common.LoadError
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -23,7 +24,7 @@ class CoinDetailViewModelTest {
 
     private fun createViewModel(
         coinId: String?,
-        repository: FakeRepository = FakeRepository()
+        repository: FakeRepository = FakeRepository(cached = FakeRepository.sampleCoins)
     ): CoinDetailViewModel {
         val args = if (coinId != null) mapOf("coinId" to coinId) else emptyMap()
         return CoinDetailViewModel(repository, SavedStateHandle(args))
@@ -31,8 +32,9 @@ class CoinDetailViewModelTest {
 
     @Test
     fun `график по умолчанию за неделю и загружается при открытии`() = runTest(mainDispatcherRule.testDispatcher){
-        val repository = FakeRepository()
+        val repository = FakeRepository(cached = FakeRepository.sampleCoins)
         val viewModel = createViewModel("id_1", repository)
+        backgroundScope.launch { viewModel.uiState.collect {} }
         advanceUntilIdle()
 
         assertEquals(ChartPeriod.WEEK, viewModel.period.value)
@@ -42,8 +44,9 @@ class CoinDetailViewModelTest {
 
     @Test
     fun `смена периода запрашивает новые данные`() = runTest(mainDispatcherRule.testDispatcher){
-        val repository = FakeRepository()
+        val repository = FakeRepository(cached = FakeRepository.sampleCoins)
         val viewModel = createViewModel("id_1", repository)
+        backgroundScope.launch { viewModel.uiState.collect {} }
         advanceUntilIdle()
 
         viewModel.onPeriodSelected(ChartPeriod.YEAR)
@@ -55,8 +58,9 @@ class CoinDetailViewModelTest {
 
     @Test
     fun `возврат на уже загруженный период не ходит в сеть`() = runTest(mainDispatcherRule.testDispatcher){
-        val repository = FakeRepository()
+        val repository = FakeRepository(cached = FakeRepository.sampleCoins)
         val viewModel = createViewModel("id_1", repository)
+        backgroundScope.launch { viewModel.uiState.collect {} }
         advanceUntilIdle()
         viewModel.onPeriodSelected(ChartPeriod.DAY)
         advanceUntilIdle()
@@ -70,8 +74,9 @@ class CoinDetailViewModelTest {
 
     @Test
     fun `ошибка сети на графике не ломает карточку монеты`() = runTest(mainDispatcherRule.testDispatcher){
-        val repository = FakeRepository().apply { historyError = DataException.Network() }
+        val repository = FakeRepository(cached = FakeRepository.sampleCoins).apply { historyError = DataException.Network() }
         val viewModel = createViewModel("id_1", repository)
+        backgroundScope.launch { viewModel.uiState.collect {} }
         advanceUntilIdle()
 
         assertEquals(PriceChartUiState.Error(LoadError.NETWORK), viewModel.chartState.value)
@@ -80,8 +85,9 @@ class CoinDetailViewModelTest {
 
     @Test
     fun `повторить после ошибки графика загружает его заново`() = runTest(mainDispatcherRule.testDispatcher){
-        val repository = FakeRepository().apply { historyError = DataException.Server() }
+        val repository = FakeRepository(cached = FakeRepository.sampleCoins).apply { historyError = DataException.Server() }
         val viewModel = createViewModel("id_1", repository)
+        backgroundScope.launch { viewModel.uiState.collect {} }
         advanceUntilIdle()
         assertEquals(PriceChartUiState.Error(LoadError.SERVER), viewModel.chartState.value)
 
@@ -94,8 +100,9 @@ class CoinDetailViewModelTest {
 
     @Test
     fun `меньше двух точек это нет данных, а не пустой график`() = runTest(mainDispatcherRule.testDispatcher){
-        val repository = FakeRepository().apply { historyPoints = listOf(PricePoint(1_000, 10.0)) }
+        val repository = FakeRepository(cached = FakeRepository.sampleCoins).apply { historyPoints = listOf(PricePoint(1_000, 10.0)) }
         val viewModel = createViewModel("id_1", repository)
+        backgroundScope.launch { viewModel.uiState.collect {} }
         advanceUntilIdle()
 
         assertEquals(PriceChartUiState.Error(LoadError.NO_DATA), viewModel.chartState.value)
@@ -104,6 +111,7 @@ class CoinDetailViewModelTest {
     @Test
     fun `монета из репозитория попадает в Success`() = runTest(mainDispatcherRule.testDispatcher){
         val viewModel = createViewModel("id_1")
+        backgroundScope.launch { viewModel.uiState.collect {} }
         advanceUntilIdle()
 
         val state = viewModel.uiState.value
@@ -114,6 +122,7 @@ class CoinDetailViewModelTest {
     @Test
     fun `неизвестный id даёт ошибку монета не найдена`() = runTest(mainDispatcherRule.testDispatcher){
         val viewModel = createViewModel("unknown")
+        backgroundScope.launch { viewModel.uiState.collect {} }
         advanceUntilIdle()
 
         assertEquals(CoinDetailUiState.Error(LoadError.NOT_FOUND), viewModel.uiState.value)
@@ -122,6 +131,7 @@ class CoinDetailViewModelTest {
     @Test
     fun `без id ошибка, а не вечная загрузка`() = runTest(mainDispatcherRule.testDispatcher){
         val viewModel = createViewModel(null)
+        backgroundScope.launch { viewModel.uiState.collect {} }
         advanceUntilIdle()
 
         assertEquals(CoinDetailUiState.Error(LoadError.NOT_FOUND), viewModel.uiState.value)

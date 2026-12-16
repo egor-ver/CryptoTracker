@@ -46,13 +46,13 @@ class CoinMapperTest {
     fun `маппер переносит все поля при превращении в entity`(){
         val expectedEntity = CoinEntity(
             id = "btc", symbol = "BTC", name = "Bitcoin",
-            imageUrl = "imageLink", price = 80.0, priceChange = 1.1
+            imageUrl = "imageLink", price = 80.0, priceChange = 1.1, position = 3
         )
-        assertEquals(expectedEntity, expectedCoin.toEntity())
+        assertEquals(expectedEntity, expectedCoin.toEntity(position = 3))
     }
     @Test
     fun `круговой проход 2 мапперами возвращает те же поля`(){
-        assertEquals(expectedCoin, expectedCoin.toEntity().toCoin())
+        assertEquals(expectedCoin, expectedCoin.toEntity(position = 0).toCoin())
     }
 
 }

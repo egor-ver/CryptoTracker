@@ -18,15 +18,20 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.cryptotracker.domain.model.Coin
 import com.example.cryptotracker.ui.components.CoinItem
 import com.example.cryptotracker.ui.components.ErrorWithRetry
+import com.example.cryptotracker.R
+import com.example.cryptotracker.ui.common.LoadError
+import com.example.cryptotracker.ui.common.message
 import com.example.cryptotracker.ui.components.LoadingBox
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -40,6 +45,7 @@ fun CoinListScreen(
     onCoinClick: (Coin) -> Unit,
     onToggleFavorite: (Coin) -> Unit,
     onRetry: () -> Unit,
+    onRefresh: () -> Unit,
     onFavoritesClick: () -> Unit
 ) {
     Scaffold(
@@ -69,26 +75,35 @@ fun CoinListScreen(
             )
 
             when (state) {
-                is CoinListUiState.Success -> if (coins.isEmpty()) {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(
-                            text = "Ничего не найдено",
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                } else {
-                    LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        contentPadding = PaddingValues(bottom = 16.dp)
-                    ) {
-                        items(coins, key = { it.id }){
-                            item -> CoinItem(
-                                coin = item,
-                                isFavorite = item.id in favorites,
-                                onClick = {onCoinClick(item)},
-                                onToggleFavorite = {onToggleFavorite(item)}
+                is CoinListUiState.Success -> {
+                    state.refreshError?.let { StaleDataNotice(it) }
+                    if (coins.isEmpty()) {
+                        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text(
+                                text = "Ничего не найдено",
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
+                        }
+                    } else {
+                        PullToRefreshBox(
+                            isRefreshing = state.isRefreshing,
+                            onRefresh = onRefresh,
+                            modifier = Modifier.fillMaxSize()
+                        ) {
+                            LazyColumn(
+                                modifier = Modifier.fillMaxSize(),
+                                contentPadding = PaddingValues(bottom = 16.dp)
+                            ) {
+                                items(coins, key = { it.id }){
+                                    item -> CoinItem(
+                                        coin = item,
+                                        isFavorite = item.id in favorites,
+                                        onClick = {onCoinClick(item)},
+                                        onToggleFavorite = {onToggleFavorite(item)}
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -99,4 +114,17 @@ fun CoinListScreen(
             }
         }
     }
+}
+
+// Обновить не удалось, но список из кэша показан: честно говорим, что цены могут быть не свежими
+@Composable
+private fun StaleDataNotice(error: LoadError) {
+    Text(
+        text = stringResource(R.string.stale_data, error.message().lowercase()),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.error,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp)
+    )
 }

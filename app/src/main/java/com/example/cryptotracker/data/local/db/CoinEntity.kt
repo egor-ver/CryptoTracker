@@ -10,5 +10,7 @@ data class CoinEntity (
     val name: String,
     val imageUrl: String,
     val price: Double?,
-    val priceChange: Double
+    val priceChange: Double,
+    // Место в ответе API (порядок по капитализации): без него Room отдал бы монеты в произвольном порядке
+    val position: Int = 0
 )

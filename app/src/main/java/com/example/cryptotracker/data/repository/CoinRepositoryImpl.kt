@@ -12,7 +12,9 @@ import com.example.cryptotracker.domain.model.Coin
 import com.example.cryptotracker.domain.model.PricePoint
 import com.example.cryptotracker.domain.repository.CoinRepository
 import com.example.cryptotracker.domain.repository.FavoritesRepository
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import retrofit2.HttpException
 import java.io.IOException
 import javax.inject.Inject
@@ -33,17 +35,10 @@ class CoinRepositoryImpl @Inject constructor(
         }
     }
 
-    private suspend fun loadFromRoom(e: DataException): List<Coin>{
-        val coins = dao.getCoins().map { it.toCoin() }
-        if(coins.isEmpty()) throw e
-        return coins
-    }
-
-    private suspend fun fetchAndCache(): List<Coin> {
+    private suspend fun fetchAndCache() {
         val top = api.getCoins().map { it.toCoin() }
         val coins = top + loadFavoritesOutsideTop(top)
-        dao.replaceAll(coins.map{it.toEntity()})
-        return coins
+        dao.replaceAll(coins.mapIndexed { index, coin -> coin.toEntity(index) })
     }
 
     // Избранная монета может выпасть из топ-50. Кэш пересоздаётся целиком, и без неё она пропала бы
@@ -65,21 +60,12 @@ class CoinRepositoryImpl @Inject constructor(
         return ids.mapNotNull { dao.getCoinById(it)?.toCoin() }
     }
 
-    override suspend fun getCoins(): List<Coin> {
-        return try{
-            mapErrors { fetchAndCache() }
-        } catch (e: DataException){
-            loadFromRoom(e)
-        }
-    }
+    override fun observeCoins(): Flow<List<Coin>> = dao.observeCoins().map { list -> list.map { it.toCoin() } }
 
-    // В отличие от getCoins не подменяет сетевую ошибку кэшем: фоновой синхронизации важно знать, что не вышло
+    override fun observeCoin(id: String): Flow<Coin?> = dao.observeCoin(id).map { it?.toCoin() }
+
     override suspend fun refreshCoins() {
         mapErrors { fetchAndCache() }
-    }
-
-    override suspend fun getCoin(id: String): Coin? {
-        return dao.getCoinById(id)?.toCoin()
     }
 
     // История цен нужна только пока открыт экран, поэтому в Room её не кладём: без сети графика просто не будет

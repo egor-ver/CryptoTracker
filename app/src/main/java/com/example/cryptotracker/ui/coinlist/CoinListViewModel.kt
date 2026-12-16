@@ -6,6 +6,7 @@ import com.example.cryptotracker.domain.error.DataException
 import com.example.cryptotracker.domain.model.Coin
 import com.example.cryptotracker.domain.repository.CoinRepository
 import com.example.cryptotracker.domain.repository.FavoritesRepository
+import com.example.cryptotracker.ui.common.LoadError
 import com.example.cryptotracker.ui.common.toLoadError
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -24,12 +25,28 @@ class CoinListViewModel @Inject constructor(
     private val favoritesRepository: FavoritesRepository
 ): ViewModel(){
 
-    private val _uiState = MutableStateFlow<CoinListUiState>(CoinListUiState.Loading)
-    val uiState = _uiState.asStateFlow()
+    // Экран показывает то, что лежит в кэше. Загрузка из сети только обновляет кэш, а состояние обновления
+    // (идёт ли оно и чем кончилось) живёт отдельно и добавляется к списку.
+    private val isRefreshing = MutableStateFlow(false)
+    private val refreshError = MutableStateFlow<LoadError?>(null)
+
+    val uiState: StateFlow<CoinListUiState> = combine(
+        repository.observeCoins(), isRefreshing, refreshError
+    ){ coins, refreshing, error ->
+        when {
+            coins.isNotEmpty() -> CoinListUiState.Success(coins, refreshing, error)
+            error != null && !refreshing -> CoinListUiState.Error(error)
+            else -> CoinListUiState.Loading
+        }
+    }.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(5000),
+        CoinListUiState.Loading
+    )
 
     private val _searchState = MutableStateFlow("")
     val searchState = _searchState.asStateFlow()
-    val filteredCoins: StateFlow<List<Coin>> = _uiState.combine(_searchState){ ui, search ->
+    val filteredCoins: StateFlow<List<Coin>> = uiState.combine(_searchState){ ui, search ->
         if(ui is CoinListUiState.Success){
             ui.coins.filter {
                 it.name.contains(search, ignoreCase = true) || it.symbol.contains(search, ignoreCase = true)
@@ -47,21 +64,25 @@ class CoinListViewModel @Inject constructor(
         _searchState.value = query
     }
 
-    private var loadJob: Job? = null
+    private var refreshJob: Job? = null
 
-    private fun loadCoins(){
-        // Повторный тап по «Повторить» во время загрузки не запускает вторую загрузку
-        if(loadJob?.isActive == true) return
-        _uiState.value = CoinListUiState.Loading
-        loadJob = viewModelScope.launch {
+    // Одна кнопка на всё: первая загрузка, «Повторить» и pull-to-refresh.
+    // Повторный вызов во время обновления не запускает второе.
+    fun refresh(){
+        if(refreshJob?.isActive == true) return
+        refreshError.value = null
+        isRefreshing.value = true
+        refreshJob = viewModelScope.launch {
             try {
-                val coins = repository.getCoins()
-                _uiState.value = CoinListUiState.Success(coins)
+                repository.refreshCoins()
             } catch (e: DataException) {
-                _uiState.value = CoinListUiState.Error(e.toLoadError())
+                refreshError.value = e.toLoadError()
+            } finally {
+                isRefreshing.value = false
             }
         }
     }
+
     val favorites: StateFlow<Set<String>> = favoritesRepository.observeFavorites()
         .stateIn(
             viewModelScope,
@@ -84,9 +105,6 @@ class CoinListViewModel @Inject constructor(
         emptyList()
     )
     init{
-        loadCoins()
-    }
-    fun retry() {
-        loadCoins()
+        refresh()
     }
 }

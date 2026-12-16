@@ -12,7 +12,11 @@ import com.example.cryptotracker.ui.common.toLoadError
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -22,8 +26,16 @@ class CoinDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle
 ): ViewModel() {
     val coinId = savedStateHandle.get<String>("coinId")
-    private val _uiState = MutableStateFlow<CoinDetailUiState>(CoinDetailUiState.Loading)
-    val uiState = _uiState.asStateFlow()
+    // Монета берётся из кэша подпиской: если список обновился (в том числе воркером), цена на экране обновится сама
+    val uiState: StateFlow<CoinDetailUiState> = if (coinId == null) {
+        MutableStateFlow(CoinDetailUiState.Error(LoadError.NOT_FOUND))
+    } else {
+        repository.observeCoin(coinId)
+            .map { coin ->
+                if (coin != null) CoinDetailUiState.Success(coin) else CoinDetailUiState.Error(LoadError.NOT_FOUND)
+            }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), CoinDetailUiState.Loading)
+    }
 
     private val _period = MutableStateFlow(ChartPeriod.WEEK)
     val period = _period.asStateFlow()
@@ -33,14 +45,6 @@ class CoinDetailViewModel @Inject constructor(
     // Уже загруженные периоды: переключение туда-обратно не бьёт по API (у бесплатного CoinGecko жёсткий лимит запросов)
     private val loadedPeriods = mutableMapOf<ChartPeriod, List<PricePoint>>()
     private var chartJob: Job? = null
-
-    private fun loadCoin(){
-        viewModelScope.launch {
-            val selectedCoin = coinId?.let { repository.getCoin(it) }
-            _uiState.value = if(selectedCoin != null) CoinDetailUiState.Success(selectedCoin)
-            else CoinDetailUiState.Error(LoadError.NOT_FOUND)
-        }
-    }
 
     private fun loadChart(){
         val id = coinId ?: return
@@ -77,7 +81,6 @@ class CoinDetailViewModel @Inject constructor(
     }
 
     init{
-        loadCoin()
         loadChart()
     }
 }

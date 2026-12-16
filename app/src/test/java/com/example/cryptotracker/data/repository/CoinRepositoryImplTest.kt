@@ -6,9 +6,11 @@ import com.example.cryptotracker.domain.model.ChartPeriod
 import com.example.cryptotracker.testutil.FakeCoinApi
 import com.example.cryptotracker.testutil.FakeCoinDao
 import com.example.cryptotracker.testutil.FakeFavoritesRepository
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.fail
 import org.junit.Test
 import retrofit2.HttpException
@@ -20,54 +22,30 @@ class CoinRepositoryImplTest {
     private val dao = FakeCoinDao()
     private val favorites = FakeFavoritesRepository()
     private val repository = CoinRepositoryImpl(api, dao, favorites)
+
+    private fun cachedEntity(id: String = "cached", position: Int = 0) = CoinEntity(
+        id = id, symbol = "ETH", name = "Ethereum",
+        imageUrl = "url", price = 3000.0, priceChange = 1.0, position = position
+    )
+
+    private fun httpError(code: Int) = HttpException(Response.error<Any>(code, "".toResponseBody(null)))
+
     @Test
-    fun `getCoins корректно возвращает и сохраняет монеты в DAO`() = runTest{
-        val result = repository.getCoins()
-        assertEquals(1, result.size)
-        assertEquals("1", result[0].id)
-        assertEquals(1, dao.stored.size)
-        assertEquals("1", dao.stored[0].id)
-    }
-    @Test
-    fun `когда нет сети, но кэш есть, отдаётся кэш`() = runTest{
-        dao.stored += (CoinEntity(
-            id = "cached", symbol = "ETH", name = "Ethereum",
-            imageUrl = "url", price = 3000.0, priceChange = 1.0
-        ))
-        api.error = IOException()
-        val result = repository.getCoins()
-        assertEquals(listOf("cached"), result.map { it.id })
-    }
-    @Test
-    fun `когда нет сети и кэш пуст бросается DataException Network`() = runTest{
-        api.error = IOException()
-        try{
-            repository.getCoins()
-            fail("Исключение не вылетело")
-        } catch (e: DataException.Network) {
-        }
-    }
-    @Test
-    fun `ошибка сервера при пустом кэше бросается как DataException Server`() = runTest{
-        api.error = HttpException(Response.error<Any>(500, "".toResponseBody(null)))
-        try{
-            repository.getCoins()
-            fail("Исключение не вылетело")
-        } catch (e: DataException.Server) {
-        }
-    }
-    @Test
-    fun `refreshCoins обновляет кэш из сети`() = runTest{
+    fun `refreshCoins сохраняет монеты в кэш, а observeCoins их отдаёт`() = runTest{
         repository.refreshCoins()
 
         assertEquals(listOf("1"), dao.stored.map { it.id })
+        assertEquals(listOf("1"), repository.observeCoins().first().map { it.id })
     }
     @Test
-    fun `refreshCoins без сети бросает ошибку и не трогает кэш`() = runTest{
-        dao.stored += (CoinEntity(
-            id = "cached", symbol = "ETH", name = "Ethereum",
-            imageUrl = "url", price = 3000.0, priceChange = 1.0
-        ))
+    fun `observeCoins отдаёт монеты в порядке из API, а не в порядке записи`() = runTest{
+        dao.stored = listOf(cachedEntity("b", position = 1), cachedEntity("a", position = 0))
+
+        assertEquals(listOf("a", "b"), repository.observeCoins().first().map { it.id })
+    }
+    @Test
+    fun `refreshCoins без сети бросает DataException Network и не трогает кэш`() = runTest{
+        dao.stored = listOf(cachedEntity())
         api.error = IOException()
         try{
             repository.refreshCoins()
@@ -75,6 +53,32 @@ class CoinRepositoryImplTest {
         } catch (e: DataException.Network) {
         }
         assertEquals(listOf("cached"), dao.stored.map { it.id })
+        assertEquals(listOf("cached"), repository.observeCoins().first().map { it.id })
+    }
+    @Test
+    fun `ошибка сервера бросается как DataException Server`() = runTest{
+        api.error = httpError(500)
+        try{
+            repository.refreshCoins()
+            fail("Исключение не вылетело")
+        } catch (e: DataException.Server) {
+        }
+    }
+    @Test
+    fun `429 при обновлении списка бросается как DataException RateLimited`() = runTest{
+        api.error = httpError(429)
+        try{
+            repository.refreshCoins()
+            fail("Исключение не вылетело")
+        } catch (e: DataException.RateLimited) {
+        }
+    }
+    @Test
+    fun `observeCoin отдаёт монету из кэша, а для неизвестного id null`() = runTest{
+        dao.stored = listOf(cachedEntity())
+
+        assertEquals("Ethereum", repository.observeCoin("cached").first()?.name)
+        assertNull(repository.observeCoin("unknown").first())
     }
     @Test
     fun `история цен просит у API нужное число дней и сортирует точки`() = runTest{
@@ -94,27 +98,9 @@ class CoinRepositoryImplTest {
     }
     @Test
     fun `история цен при лимите запросов 429 бросает DataException RateLimited`() = runTest{
-        api.chartError = HttpException(Response.error<Any>(429, "".toResponseBody(null)))
+        api.chartError = httpError(429)
         try{
             repository.getPriceHistory("btc", ChartPeriod.DAY)
-            fail("Исключение не вылетело")
-        } catch (e: DataException.RateLimited) {
-        }
-    }
-    @Test
-    fun `ошибка сервера при непустом кэше отдаёт кэш`() = runTest{
-        dao.stored += (CoinEntity(
-            id = "cached", symbol = "ETH", name = "Ethereum",
-            imageUrl = "url", price = 3000.0, priceChange = 1.0
-        ))
-        api.error = HttpException(Response.error<Any>(500, "".toResponseBody(null)))
-        assertEquals(listOf("cached"), repository.getCoins().map { it.id })
-    }
-    @Test
-    fun `429 при загрузке списка без кэша бросается как DataException RateLimited`() = runTest{
-        api.error = HttpException(Response.error<Any>(429, "".toResponseBody(null)))
-        try{
-            repository.getCoins()
             fail("Исключение не вылетело")
         } catch (e: DataException.RateLimited) {
         }
@@ -126,7 +112,7 @@ class CoinRepositoryImplTest {
         repository.refreshCoins()
 
         assertEquals(listOf("outsider"), api.idsRequests)
-        assertEquals(listOf("1", "outsider"), dao.stored.map { it.id })
+        assertEquals(listOf("1", "outsider"), repository.observeCoins().first().map { it.id })
     }
     @Test
     fun `избранная монета из топа отдельным запросом не берётся`() = runTest{
@@ -139,16 +125,13 @@ class CoinRepositoryImplTest {
     }
     @Test
     fun `ошибка запроса избранного не ломает список и оставляет прежнюю версию монеты`() = runTest{
-        dao.stored += CoinEntity(
-            id = "outsider", symbol = "OUT", name = "Outsider",
-            imageUrl = "url", price = 1.0, priceChange = 0.0
-        )
+        dao.stored = listOf(cachedEntity("outsider"))
         favorites.editFavorites("outsider")
-        api.idsError = HttpException(Response.error<Any>(429, "".toResponseBody(null)))
+        api.idsError = httpError(429)
 
         repository.refreshCoins()
 
         assertEquals(listOf("1", "outsider"), dao.stored.map { it.id })
-        assertEquals("Outsider", dao.stored.last().name)
+        assertEquals("Ethereum", dao.stored.last().name)
     }
 }

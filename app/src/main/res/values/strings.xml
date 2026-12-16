@@ -3,6 +3,7 @@
     <string name="error_network">Нет сети</string>
     <string name="error_server">Ошибка сервера</string>
     <string name="error_rate_limited">Слишком много запросов, подождите минуту</string>
+    <string name="stale_data">Не удалось обновить (%1$s). Показаны сохранённые цены</string>
     <string name="error_not_found">Монета не найдена</string>
     <string name="error_no_data">Нет данных для графика</string>
 </resources>
