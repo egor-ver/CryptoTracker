@@ -5,4 +5,6 @@ package com.example.cryptotracker.domain.error
 sealed class DataException(cause: Throwable?) : Exception(cause) {
     class Network(cause: Throwable? = null) : DataException(cause)
     class Server(cause: Throwable? = null) : DataException(cause)
+    // 429: у бесплатного CoinGecko жёсткий лимит запросов, и это самая частая ошибка. Повторять надо не сразу, а через минуту
+    class RateLimited(cause: Throwable? = null) : DataException(cause)
 }

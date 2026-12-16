@@ -12,7 +12,9 @@ interface CoinApi{
         @Query("vs_currency") currency: String = "usd",
         @Query("order") order: String = "market_cap_desc",
         @Query("per_page") perPage: Int = 50,
-        @Query("page") page: Int = 1
+        @Query("page") page: Int = 1,
+        // Конкретные монеты по id через запятую: так подтягиваем избранное, которое выпало из топа
+        @Query("ids") ids: String? = null
     ): List<CoinDto>
 
     @GET("coins/{id}/market_chart")

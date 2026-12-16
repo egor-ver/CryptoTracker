@@ -10,6 +10,7 @@ import com.example.cryptotracker.domain.error.DataException
 enum class LoadError(@StringRes val messageRes: Int) {
     NETWORK(R.string.error_network),
     SERVER(R.string.error_server),
+    RATE_LIMITED(R.string.error_rate_limited),
     NOT_FOUND(R.string.error_not_found),
     NO_DATA(R.string.error_no_data)
 }
@@ -20,4 +21,5 @@ fun LoadError.message(): String = stringResource(messageRes)
 fun DataException.toLoadError(): LoadError = when (this) {
     is DataException.Network -> LoadError.NETWORK
     is DataException.Server -> LoadError.SERVER
+    is DataException.RateLimited -> LoadError.RATE_LIMITED
 }
