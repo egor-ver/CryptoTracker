@@ -7,7 +7,7 @@ plugins {
 }
 
 android {
-    namespace = "com.example.cryptotracker"
+    namespace = "io.github.egorver.cryptotracker"
     compileSdk {
         version = release(37) {
             minorApiLevel = 1
