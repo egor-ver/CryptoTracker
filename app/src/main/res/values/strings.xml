@@ -6,4 +6,20 @@
     <string name="stale_data">Не удалось обновить (%1$s). Показаны сохранённые цены</string>
     <string name="error_not_found">Монета не найдена</string>
     <string name="error_no_data">Нет данных для графика</string>
+    <string name="list_title">Криптовалюты</string>
+    <string name="favorites">Избранное</string>
+    <string name="search_hint">Поиск монеты</string>
+    <string name="nothing_found">Ничего не найдено</string>
+    <string name="favorite_add">В избранное</string>
+    <string name="favorite_remove">Убрать из избранного</string>
+    <string name="chart_now">Сейчас</string>
+    <string name="chart_min">Мин %1$s</string>
+    <string name="chart_max">Макс %1$s</string>
+    <string name="error_with_reason">Ошибка: %1$s</string>
+    <string name="retry">Повторить</string>
+    <string name="details">Детали</string>
+    <string name="back">Назад</string>
+    <string name="change_24h">Изменение за 24ч</string>
+    <string name="favorites_empty_title">Пока нет избранных монет</string>
+    <string name="favorites_empty_hint">Нажми на звезду у монеты в списке</string>
 </resources>

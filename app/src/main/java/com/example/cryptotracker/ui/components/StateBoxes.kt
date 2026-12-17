@@ -8,6 +8,8 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.example.cryptotracker.R
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -23,9 +25,9 @@ fun LoadingBox(modifier: Modifier) {
 fun ErrorWithRetry(error: LoadError, onRetry: () -> Unit, modifier: Modifier) {
     Box(modifier, contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("Ошибка: ${error.message()}")
+            Text(stringResource(R.string.error_with_reason, error.message()))
             Spacer(Modifier.height(12.dp))
-            Button(onClick = onRetry) { Text("Повторить") }
+            Button(onClick = onRetry) { Text(stringResource(R.string.retry)) }
         }
     }
 }

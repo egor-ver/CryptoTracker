@@ -22,6 +22,8 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.example.cryptotracker.R
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -84,7 +86,7 @@ fun CoinItem(coin: Coin, onClick: () -> Unit, isFavorite: Boolean, onToggleFavor
             IconButton(onClick = onToggleFavorite) {
                 Icon(
                     imageVector = if (isFavorite) Icons.Filled.Star else Icons.Outlined.Star,
-                    contentDescription = if(isFavorite) "Убрать из избранного" else "В избранное",
+                    contentDescription = stringResource(if (isFavorite) R.string.favorite_remove else R.string.favorite_add),
                     tint = if (isFavorite) FavoriteStar
                     else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f)
                 )

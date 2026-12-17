@@ -49,11 +49,11 @@ fun CoinListScreen(
     onFavoritesClick: () -> Unit
 ) {
     Scaffold(
-        topBar = { CenterAlignedTopAppBar(title = { Text("Криптовалюты") }, actions = {
+        topBar = { CenterAlignedTopAppBar(title = { Text(stringResource(R.string.list_title)) }, actions = {
             IconButton(
                 onFavoritesClick
             ) {
-                Icon(Icons.Default.Star, "Избранное")
+                Icon(Icons.Default.Star, stringResource(R.string.favorites))
             }
         }) }
     ) { innerPadding ->
@@ -65,7 +65,7 @@ fun CoinListScreen(
             OutlinedTextField(
                 value = query,
                 onValueChange = onQueryChange,
-                placeholder = { Text("Поиск монеты") },
+                placeholder = { Text(stringResource(R.string.search_hint)) },
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
                 singleLine = true,
                 shape = RoundedCornerShape(16.dp),
@@ -80,7 +80,7 @@ fun CoinListScreen(
                     if (coins.isEmpty()) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             Text(
-                                text = "Ничего не найдено",
+                                text = stringResource(R.string.nothing_found),
                                 style = MaterialTheme.typography.bodyLarge,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )

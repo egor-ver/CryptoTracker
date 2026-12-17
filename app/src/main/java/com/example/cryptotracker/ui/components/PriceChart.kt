@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
+import com.example.cryptotracker.R
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -68,7 +70,7 @@ fun PriceChart(points: List<PricePoint>, period: ChartPeriod, modifier: Modifier
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = if (selectedIndex == null) "Сейчас" else formatChartDate(shown.timestamp, period),
+                    text = if (selectedIndex == null) stringResource(R.string.chart_now) else formatChartDate(shown.timestamp, period),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -149,12 +151,12 @@ fun PriceChart(points: List<PricePoint>, period: ChartPeriod, modifier: Modifier
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(
-                text = "Мин ${formatPrice(minPrice)}",
+                text = stringResource(R.string.chart_min, formatPrice(minPrice)),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
-                text = "Макс ${formatPrice(maxPrice)}",
+                text = stringResource(R.string.chart_max, formatPrice(maxPrice)),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
