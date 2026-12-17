@@ -19,11 +19,11 @@ class FakeCoinApi: CoinApi {
 
     private fun dto(id: String, name: String = "BTC") = CoinDto(
         id = id,
-        current_price = 70000.0,
+        currentPrice = 70000.0,
         image = "FakeUrl",
         name = name,
         symbol = "FakeSymbol",
-        price_change_percentage_24h = 1.0
+        priceChangePercentage24h = 1.0
     )
 
     override suspend fun getCoins(

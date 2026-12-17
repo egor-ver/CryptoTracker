@@ -11,10 +11,10 @@ class CoinTest {
     fun `test CoinMapper`(){
         val dto = CoinDto(
             id = "id_1",
-            current_price = 50000.0,
+            currentPrice = 50000.0,
             image = "image_url",
             name = "Bitcoin",
-            price_change_percentage_24h = 2.2,
+            priceChangePercentage24h = 2.2,
             symbol = "BTC"
         )
         val coin = dto.toCoin()

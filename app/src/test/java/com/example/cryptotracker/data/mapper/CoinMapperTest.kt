@@ -12,11 +12,11 @@ import org.junit.Test
 
 class CoinMapperTest {
     private val dto = CoinDto(
-        current_price = 80.000,
+        currentPrice = 80.000,
         id = "btc",
         image = "imageLink",
         name = "Bitcoin",
-        price_change_percentage_24h = 1.1,
+        priceChangePercentage24h = 1.1,
         symbol = "BTC"
     )
     private val expectedCoin = Coin(
@@ -34,12 +34,12 @@ class CoinMapperTest {
     }
     @Test
     fun `когда текущая цена null цена остаётся null`(){
-        val changedDto = dto.copy(current_price = null)
+        val changedDto = dto.copy(currentPrice = null)
         assertNull(changedDto.toCoin().price)
     }
     @Test
     fun `когда изменение цены за 24ч null маппер возвращает 0`(){
-        val changedDto = dto.copy(price_change_percentage_24h = null)
+        val changedDto = dto.copy(priceChangePercentage24h = null)
         assertEquals(0.0, changedDto.toCoin().priceChange, 0.0001)
     }
     @Test
